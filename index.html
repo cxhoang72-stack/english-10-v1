@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiếng Anh 10 Global Success — V1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="version-badge" id="versionBadge">V1</span>
+        <div>
+          <h1>Tiếng Anh 10 — Global Success</h1>
+          <p>Hệ thống học &amp; luyện tập tuần tự (Unit 4 – Unit 10)</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="student-pill" id="studentPill">Chưa đăng nhập</span>
+        <button class="btn btn-topbar" id="openSheetSettingsBtn" type="button">⚙ Google Sheet</button>
+        <button class="btn btn-topbar" id="switchStudentBtn" type="button">Đổi học sinh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="app-grid">
+      <aside class="sidebar">
+        <div class="sidebar-title">Danh sách bài học</div>
+        <div class="unit-list" id="unitList"></div>
+      </aside>
+
+      <section class="main-panel" id="mainPanel">
+        <div class="unit-header">
+          <div>
+            <h2 id="unitTitle">Đang tải bài học...</h2>
+            <div id="unitSubtitle" style="font-size:0.88rem; opacity:0.85;"></div>
+          </div>
+          <div>
+            <div style="font-size:0.82rem; font-weight:700;" id="unitProgressText">Tiến độ: 0/6 phần</div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill" id="unitProgressBar" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="voice-bar">
+          <strong>🔊 Cấu hình giọng đọc (IPA &amp; Bài mẫu):</strong>
+          <label>Giọng:
+            <select id="voiceSelect"></select>
+          </label>
+          <label>Tốc độ:
+            <select id="rateSelect">
+              <option value="0.75">0.75x (Chậm)</option>
+              <option value="1" selected>1.0x (Chuẩn)</option>
+              <option value="1.15">1.15x (Nhanh)</option>
+            </select>
+          </label>
+        </div>
+
+        <nav class="part-tabs" id="partTabs"></nav>
+
+        <div id="partContent"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Đăng nhập học sinh -->
+  <div class="modal-backdrop hidden" id="loginModal">
+    <div class="modal-card">
+      <h3>Thông tin học sinh</h3>
+      <p style="font-size:0.9rem;">Vui lòng nhập Họ và tên cùng Số điện thoại để lưu tiến trình học và đồng bộ kết quả về Google Sheet.</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="inputFullName">Họ và tên *</label>
+          <input id="inputFullName" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" required />
+        </div>
+        <div class="form-group">
+          <label for="inputPhone">Số điện thoại *</label>
+          <input id="inputPhone" type="tel" placeholder="Ví dụ: 0912345678" required pattern="[0-9+\s]{8,15}" />
+        </div>
+        <div style="margin-top:18px; display:flex; justify-content:flex-end; gap:10px;">
+          <button type="submit" class="btn btn-primary">Bắt đầu học →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Cài đặt Google Sheet -->
+  <div class="modal-backdrop hidden" id="sheetModal">
+    <div class="modal-card">
+      <h3>Cài đặt lưu dữ liệu Google Sheet</h3>
+      <p style="font-size:0.86rem;">Dán URL Google Apps Script Web App (từ file <code>google-apps-script/Code.gs</code>) để tự động ghi điểm và tiến trình học sinh.</p>
+      <div class="form-group">
+        <label for="inputWebhookUrl">Apps Script Web App URL</label>
+        <input id="inputWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div id="sheetStatusMsg" style="font-size:0.84rem; margin-top:8px;"></div>
+      <div style="margin-top:18px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" id="closeSheetModalBtn">Đóng</button>
+        <button type="button" class="btn btn-primary" id="saveSheetModalBtn">Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dữ liệu các Unit (V2 ưu tiên cho Unit 4 & 8) -->
+  <script src="data/units_data.js"></script>
+  <script src="data/answer_keys.js"></script>
+  <script src="js/sheets.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
