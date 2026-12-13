@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tiếng Anh 10 Global Success — V1</title>
+  <title>Tiếng Anh 10 Global Success — V2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
@@ -13,7 +13,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <span class="version-badge" id="versionBadge">V1</span>
+        <span class="version-badge" id="versionBadge">V2</span>
         <div>
           <h1>Tiếng Anh 10 — Global Success</h1>
           <p>Hệ thống học &amp; luyện tập tuần tự (Unit 4 – Unit 10)</p>
@@ -21,8 +21,8 @@
       </div>
       <div class="topbar-actions">
         <span class="student-pill" id="studentPill">Chưa đăng nhập</span>
-        <button class="btn btn-topbar" id="openSheetSettingsBtn" type="button">⚙ Google Sheet</button>
-        <button class="btn btn-topbar" id="switchStudentBtn" type="button">Đổi học sinh</button>
+        <button class="btn btn-topbar" id="openSheetSettingsBtn" type="button" style="display:none;">⚙ Google Sheet</button>
+        <button class="btn btn-topbar" id="switchStudentBtn" type="button">Đổi tài khoản</button>
       </div>
     </div>
   </header>
@@ -69,20 +69,25 @@
     </div>
   </main>
 
-  <!-- Modal Đăng nhập học sinh -->
+  <!-- Modal Đăng nhập học sinh / giáo viên -->
   <div class="modal-backdrop hidden" id="loginModal">
     <div class="modal-card">
-      <h3>Thông tin học sinh</h3>
+      <h3>Đăng nhập hệ thống</h3>
       <p style="font-size:0.9rem;">Vui lòng nhập Họ và tên cùng Số điện thoại để lưu tiến trình học và đồng bộ kết quả về Google Sheet.</p>
       <form id="loginForm">
-        <div class="form-group">
-          <label for="inputFullName">Họ và tên *</label>
-          <input id="inputFullName" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" required />
-        </div>
         <div class="form-group">
           <label for="inputPhone">Số điện thoại *</label>
           <input id="inputPhone" type="tel" placeholder="Ví dụ: 0912345678" required pattern="[0-9+\s]{8,15}" />
         </div>
+        <div class="form-group">
+          <label for="inputFullName">Họ và tên *</label>
+          <input id="inputFullName" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" required />
+        </div>
+        <div class="form-group hidden" id="teacherPasswordGroup">
+          <label for="inputPassword">Mật khẩu giáo viên *</label>
+          <input id="inputPassword" type="password" placeholder="Nhập mật khẩu giáo viên..." />
+        </div>
+        <div id="loginError" style="color:var(--blue-700); font-weight:700; font-size:0.86rem; margin-top:10px;"></div>
         <div style="margin-top:18px; display:flex; justify-content:flex-end; gap:10px;">
           <button type="submit" class="btn btn-primary">Bắt đầu học →</button>
         </div>
