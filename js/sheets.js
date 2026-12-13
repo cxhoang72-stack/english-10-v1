@@ -1,15 +1,66 @@
 /**
- * js/sheets.js — Quản lý thông tin học sinh, tiến trình học tuần tự & đồng bộ Google Sheets
- * Phiên bản: V1
+ * js/sheets.js — Quản lý thông tin học sinh/giáo viên, phân quyền & đồng bộ Google Sheets
+ * Phiên bản: V2
  */
 window.AppStorage = (function () {
-  const APP_VERSION = 'V1';
+  const APP_VERSION = 'V2';
   const PROFILE_KEY = 'eng10_v1_current_student';
   const PROGRESS_PREFIX = 'eng10_v1_progress_';
   const WEBHOOK_KEY = 'eng10_v1_sheets_webhook';
 
+  const TEACHERS = {
+    '0971231272': 'Thầy Cao Xuân Hoàng',
+    '0981539348': 'Thầy Nguyễn Hoài Anh'
+  };
+  const TEACHER_PASS = '@123456';
+
   // Thầy/cô có thể dán sẵn URL Google Apps Script Web App vào đây trước khi deploy Vercel:
   const DEFAULT_WEBHOOK_URL = '';
+
+  function normalizePhone(phone) {
+    return String(phone || '').replace(/[\s.\-]/g, '').trim();
+  }
+
+  function isTeacherPhone(phone) {
+    return Boolean(TEACHERS[normalizePhone(phone)]);
+  }
+
+  function getTeacherName(phone) {
+    return TEACHERS[normalizePhone(phone)] || '';
+  }
+
+  function isTeacher(user) {
+    return Boolean(user && user.role === 'teacher' && isTeacherPhone(user.phone));
+  }
+
+  function authenticateUser(fullName, phone, password) {
+    const normPhone = normalizePhone(phone);
+    const cleanName = String(fullName || '').trim();
+    if (!cleanName || !normPhone) {
+      return { ok: false, error: 'Vui lòng nhập đầy đủ Họ và tên và Số điện thoại.' };
+    }
+    if (isTeacherPhone(normPhone)) {
+      if (password !== TEACHER_PASS) {
+        return { ok: false, error: 'Mật khẩu giáo viên không chính xác!' };
+      }
+      const user = {
+        fullName: cleanName || TEACHERS[normPhone],
+        phone: normPhone,
+        role: 'teacher',
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(user));
+      return { ok: true, user };
+    }
+    const user = {
+      fullName: cleanName,
+      phone: normPhone,
+      role: 'student',
+      updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(user));
+    return { ok: true, user };
+  }
 
   function getWebhookUrl() {
     return localStorage.getItem(WEBHOOK_KEY) || DEFAULT_WEBHOOK_URL;
@@ -86,6 +137,11 @@ window.AppStorage = (function () {
 
   return {
     APP_VERSION,
+    normalizePhone,
+    isTeacherPhone,
+    getTeacherName,
+    isTeacher,
+    authenticateUser,
     getWebhookUrl,
     setWebhookUrl,
     getStudent,

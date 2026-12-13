@@ -37,6 +37,10 @@
   const loginForm = document.getElementById('loginForm');
   const inputFullName = document.getElementById('inputFullName');
   const inputPhone = document.getElementById('inputPhone');
+  const inputPassword = document.getElementById('inputPassword');
+  const teacherPasswordGroup = document.getElementById('teacherPasswordGroup');
+  const loginError = document.getElementById('loginError');
+  const openSheetSettingsBtn = document.getElementById('openSheetSettingsBtn');
 
   const sheetModal = document.getElementById('sheetModal');
   const inputWebhookUrl = document.getElementById('inputWebhookUrl');
@@ -79,12 +83,18 @@
     return PARTS.every(p => isPartCompleted(u.id, p.id));
   }
 
+  function isTeacherUser() {
+    return window.AppStorage.isTeacher(currentStudent);
+  }
+
   function isUnitUnlocked(unitIdx) {
+    if (isTeacherUser()) return true;
     if (unitIdx === 0) return true;
     return isUnitCompleted(unitIdx - 1);
   }
 
   function isPartUnlocked(unitId, partId) {
+    if (isTeacherUser()) return true;
     const idx = PARTS.findIndex(p => p.id === partId);
     if (idx <= 0) return true;
     return isPartCompleted(unitId, PARTS[idx - 1].id);
@@ -158,9 +168,16 @@
 
   function renderStudentPill() {
     if (currentStudent) {
-      studentPillEl.textContent = `${currentStudent.fullName} • ${currentStudent.phone}`;
+      if (isTeacherUser()) {
+        studentPillEl.textContent = `GV: ${currentStudent.fullName} • ${currentStudent.phone}`;
+        openSheetSettingsBtn.style.display = 'inline-flex';
+      } else {
+        studentPillEl.textContent = `${currentStudent.fullName} • ${currentStudent.phone}`;
+        openSheetSettingsBtn.style.display = 'none';
+      }
     } else {
       studentPillEl.textContent = 'Chưa đăng nhập';
+      openSheetSettingsBtn.style.display = 'none';
     }
   }
 
@@ -309,6 +326,29 @@
 
     partContentEl.innerHTML = `
       <div class="section-block">
+        <h3 class="section-heading">A.0. Flashcards — Học thuộc từ vựng trước khi làm bài tập</h3>
+        <div class="flashcard-wrap">
+          <div class="flashcard-toolbar">
+            <div class="flashcard-filters" id="fcFilters">
+              <button type="button" class="btn btn-primary btn-sm" data-fc-filter="all">Tất cả</button>
+              <button type="button" class="btn btn-outline btn-sm" data-fc-filter="topic">Từ vựng chủ đề</button>
+              <button type="button" class="btn btn-outline btn-sm" data-fc-filter="phrases">Cụm từ</button>
+              <button type="button" class="btn btn-outline btn-sm" data-fc-filter="unlearned">Chưa thuộc</button>
+            </div>
+            <div style="font-weight:700; font-size:0.86rem;" id="fcCounter">Thẻ 1 / 1</div>
+          </div>
+          <div class="flashcard-stage" id="fcStage" title="Nhấn để lật thẻ">
+            <div id="fcCardBody"></div>
+          </div>
+          <div class="flashcard-controls">
+            <button type="button" class="btn btn-outline btn-sm" id="fcPrevBtn">← Trước</button>
+            <button type="button" class="btn btn-outline btn-sm" id="fcMarkBtn">✓ Đánh dấu đã thuộc</button>
+            <button type="button" class="btn btn-outline btn-sm" id="fcShuffleBtn">🔀 Xáo trộn</button>
+            <button type="button" class="btn btn-primary btn-sm" id="fcNextBtn">Tiếp →</button>
+          </div>
+        </div>
+      </div>
+      <div class="section-block">
         <h3 class="section-heading">A.1. Topic Vocabulary (Từ vựng chủ đề — tích hợp IPA &amp; âm thanh)</h3>
         <div class="vocab-grid">${topicHtml}</div>
       </div>
@@ -330,6 +370,8 @@
         <button type="button" class="btn btn-primary" id="submitVocabBtn">Nộp bài Từ vựng &amp; Mở khóa Part II →</button>
       </div>
     `;
+
+    initFlashcards(u);
 
     document.getElementById('submitVocabBtn').addEventListener('click', async () => {
       const inputs = Array.from(document.querySelectorAll('.vocab-ans-input'));
@@ -869,13 +911,168 @@
     renderPartContent();
   }
 
+  function initFlashcards(u) {
+    const allCards = [
+      ...u.vocab.topic.map((v, i) => ({ ...v, cat: 'topic', catLabel: 'Topic Vocabulary', key: `t_${i}` })),
+      ...u.vocab.phrases.map((v, i) => ({ ...v, cat: 'phrases', catLabel: v.type || 'Phrase', key: `p_${i}` }))
+    ];
+    const up = getUnitProgress(u.id);
+    if (!up.flashcardsLearned) up.flashcardsLearned = {};
+
+    let filter = 'all';
+    let deck = [...allCards];
+    let idx = 0;
+    let flipped = false;
+
+    const stage = document.getElementById('fcStage');
+    const body = document.getElementById('fcCardBody');
+    const counter = document.getElementById('fcCounter');
+    const markBtn = document.getElementById('fcMarkBtn');
+
+    function rebuildDeck() {
+      if (filter === 'all') deck = [...allCards];
+      else if (filter === 'topic') deck = allCards.filter(c => c.cat === 'topic');
+      else if (filter === 'phrases') deck = allCards.filter(c => c.cat === 'phrases');
+      else if (filter === 'unlearned') deck = allCards.filter(c => !up.flashcardsLearned[c.key]);
+      idx = 0;
+      flipped = false;
+      renderCard();
+    }
+
+    function renderCard() {
+      const learnedCount = allCards.filter(c => up.flashcardsLearned[c.key]).length;
+      if (deck.length === 0) {
+        stage.classList.remove('flipped');
+        counter.textContent = `Đã thuộc: ${learnedCount}/${allCards.length}`;
+        body.innerHTML = `<div class="flashcard-meaning">Bạn đã thuộc hết các thẻ trong mục này!</div>`;
+        markBtn.disabled = true;
+        return;
+      }
+      markBtn.disabled = false;
+      const card = deck[idx];
+      const isLearned = Boolean(up.flashcardsLearned[card.key]);
+      counter.textContent = `Thẻ ${idx + 1}/${deck.length} • Đã thuộc: ${learnedCount}/${allCards.length}`;
+      markBtn.textContent = isLearned ? '✓ Đã thuộc (bỏ đánh dấu)' : '✓ Đánh dấu đã thuộc';
+      markBtn.className = isLearned ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+
+      const cleanWord = card.word.replace(/\([^)]*\)/g, '').trim();
+      if (!flipped) {
+        stage.classList.remove('flipped');
+        body.innerHTML = `
+          <div style="font-size:0.78rem; font-weight:700; opacity:0.75; margin-bottom:6px;">${escapeHtml(card.catLabel)}</div>
+          <div class="flashcard-word">${escapeHtml(card.word)}</div>
+          ${card.ipa ? `<div class="vocab-ipa" style="margin-top:8px;">${escapeHtml(card.ipa)}</div>` : ''}
+          <div style="margin-top:14px; display:flex; gap:8px; justify-content:center;">
+            <button type="button" class="btn btn-primary btn-sm fc-speak-btn" data-rate="1">🔊 Nghe</button>
+            <button type="button" class="btn btn-outline btn-sm fc-speak-btn" data-rate="0.65">🐢 Chậm</button>
+          </div>
+          <div class="flashcard-hint">Nhấn vào thẻ để xem nghĩa tiếng Việt</div>
+        `;
+        body.querySelectorAll('.fc-speak-btn').forEach(b => {
+          b.addEventListener('click', e => {
+            e.stopPropagation();
+            window.AppAudio.speak(cleanWord, parseFloat(b.dataset.rate));
+          });
+        });
+      } else {
+        stage.classList.add('flipped');
+        body.innerHTML = `
+          <div style="font-size:0.82rem; opacity:0.85; margin-bottom:8px;">${escapeHtml(card.word)} ${card.ipa ? `(${escapeHtml(card.ipa)})` : ''}</div>
+          <div class="flashcard-meaning">${escapeHtml(card.meaning)}</div>
+          <div class="flashcard-hint">Nhấn lại vào thẻ để quay về mặt từ vựng</div>
+        `;
+      }
+    }
+
+    stage.addEventListener('click', () => {
+      if (deck.length === 0) return;
+      flipped = !flipped;
+      renderCard();
+    });
+
+    document.getElementById('fcPrevBtn').addEventListener('click', () => {
+      if (deck.length === 0) return;
+      idx = (idx - 1 + deck.length) % deck.length;
+      flipped = false;
+      renderCard();
+    });
+
+    document.getElementById('fcNextBtn').addEventListener('click', () => {
+      if (deck.length === 0) return;
+      idx = (idx + 1) % deck.length;
+      flipped = false;
+      renderCard();
+    });
+
+    document.getElementById('fcShuffleBtn').addEventListener('click', () => {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      idx = 0;
+      flipped = false;
+      renderCard();
+    });
+
+    markBtn.addEventListener('click', () => {
+      if (deck.length === 0) return;
+      const card = deck[idx];
+      up.flashcardsLearned[card.key] = !up.flashcardsLearned[card.key];
+      if (currentStudent) {
+        window.AppStorage.saveProgress(currentStudent.phone, progress);
+      }
+      if (filter === 'unlearned' && up.flashcardsLearned[card.key]) {
+        rebuildDeck();
+      } else {
+        renderCard();
+      }
+    });
+
+    document.querySelectorAll('[data-fc-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-fc-filter]').forEach(b => {
+          b.className = 'btn btn-outline btn-sm';
+        });
+        btn.className = 'btn btn-primary btn-sm';
+        filter = btn.dataset.fcFilter;
+        rebuildDeck();
+      });
+    });
+
+    renderCard();
+  }
+
   // Modals & Events
+  function updateTeacherPasswordField() {
+    const isT = window.AppStorage.isTeacherPhone(inputPhone.value);
+    if (isT) {
+      teacherPasswordGroup.classList.remove('hidden');
+      inputPassword.required = true;
+      if (!inputFullName.value.trim()) {
+        inputFullName.value = window.AppStorage.getTeacherName(inputPhone.value);
+      }
+    } else {
+      teacherPasswordGroup.classList.add('hidden');
+      inputPassword.required = false;
+      inputPassword.value = '';
+    }
+  }
+
+  inputPhone.addEventListener('input', updateTeacherPasswordField);
+
   loginForm.addEventListener('submit', e => {
     e.preventDefault();
-    const name = inputFullName.value.trim();
-    const phone = inputPhone.value.trim();
-    if (!name || !phone) return;
-    currentStudent = window.AppStorage.saveStudent(name, phone);
+    loginError.textContent = '';
+    const res = window.AppStorage.authenticateUser(
+      inputFullName.value,
+      inputPhone.value,
+      inputPassword.value
+    );
+    if (!res.ok) {
+      loginError.textContent = res.error;
+      return;
+    }
+    currentStudent = res.user;
     progress = window.AppStorage.getProgress(currentStudent.phone);
     activeUnitIdx = 0;
     activePartId = 'vocab';
@@ -884,8 +1081,11 @@
   });
 
   document.getElementById('switchStudentBtn').addEventListener('click', () => {
+    loginError.textContent = '';
     inputFullName.value = currentStudent ? currentStudent.fullName : '';
     inputPhone.value = currentStudent ? currentStudent.phone : '';
+    inputPassword.value = '';
+    updateTeacherPasswordField();
     loginModal.classList.remove('hidden');
   });
 
