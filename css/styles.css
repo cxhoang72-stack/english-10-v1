@@ -688,3 +688,82 @@ button, input, select, textarea {
   background-color: var(--white);
   color: var(--blue-900);
 }
+
+.hidden {
+  display: none !important;
+}
+
+/* Flashcards (2 màu Xanh dương & Trắng) */
+.flashcard-wrap {
+  border: 1.5px solid var(--blue-200);
+  border-radius: var(--radius);
+  padding: 18px;
+  background-color: var(--blue-50);
+}
+
+.flashcard-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.flashcard-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.flashcard-stage {
+  background-color: var(--white);
+  border: 2px solid var(--blue-700);
+  border-radius: 14px;
+  min-height: 210px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: background-color 0.2s ease, color 0.2s ease;
+  user-select: none;
+}
+
+.flashcard-stage.flipped {
+  background-color: var(--blue-700);
+  color: var(--white);
+}
+
+.flashcard-stage.flipped .vocab-ipa {
+  background-color: var(--blue-900);
+  color: var(--white);
+}
+
+.flashcard-word {
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
+.flashcard-meaning {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.flashcard-hint {
+  font-size: 0.78rem;
+  opacity: 0.75;
+  margin-top: 12px;
+}
+
+.flashcard-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
